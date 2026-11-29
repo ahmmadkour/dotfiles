@@ -1057,16 +1057,13 @@ cannot redirect a ripgrep search that is already running."
   (setq org-log-into-drawer t)
 
   (setq org-agenda-files
-        '("~/Workspace/org/Tasks.org"
-          "~/Workspace/org/Habits.org"
-          "~/Workspace/org/Birthdays.org"))
+        '("~/Workspace/org/Tasks.org"))
 
-  (require 'org-habit)
-  (add-to-list 'org-modules 'org-habit)
-  (setq org-habit-graph-column 60)
-
+  ;; PROJ: an epic whose subtasks are the TODOs under it
+  ;; NEXT: the one step to do now in a project
+  ;; WAIT: blocked on someone or something else
   (setq org-todo-keywords
-    '((sequence "TODO(t)" "ACTIVE(a)" "|" "DONE(d)")))
+    '((sequence "PROJ(p)" "TODO(t)" "NEXT(n)" "WAIT(w)" "|" "DONE(d)" "CANCELLED(c)")))
 
   (setq org-refile-targets
     '(("~/Workspace/org/Archive.org" :maxlevel . 1)
@@ -1093,8 +1090,8 @@ cannot redirect a ripgrep search that is already running."
   (setq org-agenda-custom-commands
    '(("d" "Dashboard"
      ((agenda "" ((org-deadline-warning-days 7)))
-      (todo "ACTIVE"
-        ((org-agenda-overriding-header "Active")))
+      (todo "NEXT"
+        ((org-agenda-overriding-header "Next")))
       (todo "TODO"
         ((org-agenda-overriding-header "To do")))))))
 
