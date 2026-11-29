@@ -1052,7 +1052,6 @@ cannot redirect a ripgrep search that is already running."
   (setq org-list-indent-offset 2)            ; extra indent for list items (2 + default 2 = 4)
   (setq org-adapt-indentation t)             ; indent content to align with heading level
 
-  (setq org-agenda-start-with-log-mode t)
   (setq org-log-done 'time)
   (setq org-log-into-drawer t)
 
@@ -1085,15 +1084,6 @@ cannot redirect a ripgrep search that is already running."
        ("batch" . ?b)
        ("note" . ?n)
        ("idea" . ?i)))
-
-  ;; Configure custom agenda views
-  (setq org-agenda-custom-commands
-   '(("d" "Dashboard"
-     ((agenda "" ((org-deadline-warning-days 7)))
-      (todo "NEXT"
-        ((org-agenda-overriding-header "Next")))
-      (todo "TODO"
-        ((org-agenda-overriding-header "To do")))))))
 
   (setq org-capture-templates
     `(("t" "Tasks / Projects")
@@ -1129,6 +1119,65 @@ cannot redirect a ripgrep search that is already running."
   (define-key global-map (kbd "C-c j") #'my/org-capture-journal)
 
   (my/org-font-setup))
+
+(defun my/org-agenda-title ()
+  "Return the current buffer's #+title, falling back to its category."
+  (truncate-string-to-width
+   (or (cadr (assoc "TITLE" (org-collect-keywords '("TITLE"))))
+       (org-get-category))
+   18 nil nil "…"))
+
+(defun my/org-task-project ()
+  "Return the project of the entry at point.
+That is the nearest PROJ heading at or above point, prefixed with the
+file's title, or just the file's title when there is no PROJ heading."
+  (let ((title (cadr (assoc "TITLE" (org-collect-keywords '("TITLE")))))
+        (proj nil)
+        (more t))
+    (save-excursion
+      (org-back-to-heading t)
+      (while (and more (not proj))
+        (if (equal (org-get-todo-state) "PROJ")
+            (setq proj (org-get-heading t t t t))
+          (setq more (org-up-heading-safe)))))
+    (string-join (delq nil (list (or title (org-get-category)) proj)) " / ")))
+
+(defun my/org-super-agenda-project (item)
+  "Return the project of agenda ITEM, for org-super-agenda's :auto-map."
+  (when-let ((marker (get-text-property 0 'org-marker item)))
+    (with-current-buffer (marker-buffer marker)
+      (org-with-wide-buffer
+       (goto-char marker)
+       (my/org-task-project)))))
+
+(use-package org-super-agenda
+  :after org-agenda
+  :config
+  (org-super-agenda-mode))
+
+(setq org-agenda-prefix-format
+      '((agenda . " %i %-12:c%?-12t% s")
+        (todo   . " %i %-20(my/org-agenda-title)")
+        (tags   . " %i %-20(my/org-agenda-title)")
+        (search . " %i %-12:c")))
+
+(setq org-stuck-projects
+      '("TODO=\"PROJ\"" ("NEXT" "WAIT") nil ""))
+
+(setq org-agenda-custom-commands
+      '(("d" "Dashboard"
+         ((alltodo ""
+                   ((org-agenda-overriding-header "Tasks")
+                    (org-super-agenda-groups
+                     '((:discard (:file-path "/Tasks\\.org\\'"))
+                       (:name "Next" :todo "NEXT")
+                       (:name "Waiting" :todo "WAIT")
+                       (:auto-map my/org-super-agenda-project)))))
+          (stuck ""
+                 ((org-agenda-overriding-header "Stuck projects")))
+          (alltodo ""
+                   ((org-agenda-files '("~/Workspace/org/Tasks.org"))
+                    (org-agenda-overriding-header "Inbox")))))))
 
 ;; Helper function to remove link while keeping description
 (defun my/org-remove-link ()
