@@ -1140,7 +1140,9 @@ cannot redirect a ripgrep search that is already running."
 
 (defun my/org-roam-task-files ()
   "Return the roam files that have a heading with an open keyword."
-  (let ((default-directory (expand-file-name org-roam-directory)))
+  ;; Not `org-roam-directory': use-package :custom only sets it once
+  ;; org-roam loads, and the agenda can run before that.
+  (let ((default-directory (expand-file-name "~/Workspace/org/roam")))
     (mapcar #'expand-file-name
             (process-lines-ignore-status
              "rg" "--files-with-matches" "--no-messages" "--glob" "*.org"
