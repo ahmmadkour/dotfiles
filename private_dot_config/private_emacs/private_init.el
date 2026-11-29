@@ -280,13 +280,13 @@
   (defun my/open-roam-dir ()
     "Find file in Roam directory."
     (interactive)
-    (let ((default-directory (expand-file-name "~/Workspace/org/roam")))
+    (let ((default-directory my/org-roam-dir))
       (call-interactively #'find-file)))
 
   (defun my/org-roam-search ()
     "Ripgrep search in Org-roam notes."
     (interactive)
-    (consult-ripgrep (expand-file-name "~/Workspace/org/roam")))
+    (consult-ripgrep my/org-roam-dir))
 
 (defun my/search-project (&optional arg)
   "Conduct a text search in the current project root.
@@ -1007,6 +1007,9 @@ cannot redirect a ripgrep search that is already running."
   (colorful-mode))
 (use-package rainbow-mode)
 
+(defvar my/org-roam-dir (expand-file-name "~/Workspace/org/roam")
+  "Folder holding the org-roam notes.")
+
 (defun my/org-font-setup ()
   ;; Replace list hyphen with dot
   (font-lock-add-keywords 'org-mode
@@ -1140,9 +1143,7 @@ cannot redirect a ripgrep search that is already running."
 
 (defun my/org-roam-task-files ()
   "Return the roam files that have a heading with an open keyword."
-  ;; Not `org-roam-directory': use-package :custom only sets it once
-  ;; org-roam loads, and the agenda can run before that.
-  (let ((default-directory (expand-file-name "~/Workspace/org/roam")))
+  (let ((default-directory my/org-roam-dir))
     (mapcar #'expand-file-name
             (process-lines-ignore-status
              "rg" "--files-with-matches" "--no-messages" "--glob" "*.org"
@@ -1492,7 +1493,7 @@ file's title, or just the file's title when there is no PROJ heading."
         (concat "${title:*} "
             (propertize "${tags:50}" 'face 'org-tag)))
   :custom
-  (org-roam-directory "~/Workspace/org/roam")
+  (org-roam-directory my/org-roam-dir)
   (org-roam-completion-everywhere t)
   :bind (("C-c n l" . org-roam-buffer-toggle)
          ("C-c n f" . org-roam-node-find)

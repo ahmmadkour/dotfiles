@@ -469,13 +469,13 @@ One note about =general= package, as autoloads fire on functions, and not on var
     (defun my/open-roam-dir ()
       "Find file in Roam directory."
       (interactive)
-      (let ((default-directory (expand-file-name "~/Workspace/org/roam")))
+      (let ((default-directory my/org-roam-dir))
         (call-interactively #'find-file)))
 
     (defun my/org-roam-search ()
       "Ripgrep search in Org-roam notes."
       (interactive)
-      (consult-ripgrep (expand-file-name "~/Workspace/org/roam")))
+      (consult-ripgrep my/org-roam-dir))
 
   (defun my/search-project (&optional arg)
     "Conduct a text search in the current project root.
@@ -1321,6 +1321,17 @@ If you use =describe-function=, you will not only get the documentation about th
 
 [[https://orgmode.org/][Org Mode]]
 
+The roam notes folder is defined once here. =org-roam-directory= can't play
+this role: use-package's =:custom= only sets it when org-roam loads, and the
+agenda and search helpers can run before that.
+
+#+begin_src emacs-lisp
+
+  (defvar my/org-roam-dir (expand-file-name "~/Workspace/org/roam")
+    "Folder holding the org-roam notes.")
+
+#+end_src
+
 ** Better Font Faces
 
 The =my/org-font-setup= function configures various text faces to tweak the sizes of headings and use variable width fonts in most cases so that it looks more like we're editing a document in =org-mode=.  We switch back to fixed width (monospace) fonts for code blocks and tables so that they display correctly.
@@ -1492,9 +1503,7 @@ list, like the Inbox's, isn't overwritten.
 
   (defun my/org-roam-task-files ()
     "Return the roam files that have a heading with an open keyword."
-    ;; Not `org-roam-directory': use-package :custom only sets it once
-    ;; org-roam loads, and the agenda can run before that.
-    (let ((default-directory (expand-file-name "~/Workspace/org/roam")))
+    (let ((default-directory my/org-roam-dir))
       (mapcar #'expand-file-name
               (process-lines-ignore-status
                "rg" "--files-with-matches" "--no-messages" "--glob" "*.org"
@@ -1910,7 +1919,7 @@ This snippet adds a hook to =org-mode= buffers so that =my/org-babel-tangle-conf
           (concat "${title:*} "
               (propertize "${tags:50}" 'face 'org-tag)))
     :custom
-    (org-roam-directory "~/Workspace/org/roam")
+    (org-roam-directory my/org-roam-dir)
     (org-roam-completion-everywhere t)
     :bind (("C-c n l" . org-roam-buffer-toggle)
            ("C-c n f" . org-roam-node-find)
