@@ -1417,7 +1417,7 @@ For more details watch [[https://youtu.be/VcgjTEa0kU4][Part 5]] and [[https://yo
 
     (setq org-capture-templates
       `(("t" "Tasks / Projects")
-        ("tt" "Task" entry (file+olp "~/Workspace/org/Tasks.org" "Inbox")
+        ("tt" "Task" entry (file "~/Workspace/org/Tasks.org")
              "* TODO %?\n  %U\n  %a\n  %i" :empty-lines 1)
 
         ("j" "Journal Entries")

@@ -1087,7 +1087,7 @@ cannot redirect a ripgrep search that is already running."
 
   (setq org-capture-templates
     `(("t" "Tasks / Projects")
-      ("tt" "Task" entry (file+olp "~/Workspace/org/Tasks.org" "Inbox")
+      ("tt" "Task" entry (file "~/Workspace/org/Tasks.org")
            "* TODO %?\n  %U\n  %a\n  %i" :empty-lines 1)
 
       ("j" "Journal Entries")
