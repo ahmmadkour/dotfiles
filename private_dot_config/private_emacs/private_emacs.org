@@ -1374,6 +1374,9 @@ For more details watch [[https://youtu.be/VcgjTEa0kU4][Part 5]] and [[https://yo
   (use-package org
     :commands (org-capture org-agenda)
     :hook (org-mode . my/org-mode-setup)
+    ;; Global keys suggested by the Org manual
+    :bind (("C-c a" . org-agenda)
+           ("C-c c" . org-capture))
     :config
     (setq org-ellipsis " ▾")
 
@@ -1911,7 +1914,8 @@ This snippet adds a hook to =org-mode= buffers so that =my/org-babel-tangle-conf
            ("C-c n f" . org-roam-node-find)
            ("C-c n i" . org-roam-node-insert)
            :map org-mode-map
-           ("C-M-i"    . completion-at-point))
+           ("C-M-i"    . completion-at-point)
+           ("C-c n r"  . org-roam-refile))
     :config
     (org-roam-setup))
 

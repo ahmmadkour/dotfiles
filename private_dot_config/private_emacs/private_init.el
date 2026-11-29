@@ -1044,6 +1044,9 @@ cannot redirect a ripgrep search that is already running."
 (use-package org
   :commands (org-capture org-agenda)
   :hook (org-mode . my/org-mode-setup)
+  ;; Global keys suggested by the Org manual
+  :bind (("C-c a" . org-agenda)
+         ("C-c c" . org-capture))
   :config
   (setq org-ellipsis " ▾")
 
@@ -1493,7 +1496,8 @@ file's title, or just the file's title when there is no PROJ heading."
          ("C-c n f" . org-roam-node-find)
          ("C-c n i" . org-roam-node-insert)
          :map org-mode-map
-         ("C-M-i"    . completion-at-point))
+         ("C-M-i"    . completion-at-point)
+         ("C-c n r"  . org-roam-refile))
   :config
   (org-roam-setup))
 
