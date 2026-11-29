@@ -1394,9 +1394,14 @@ For more details watch [[https://youtu.be/VcgjTEa0kU4][Part 5]] and [[https://yo
     (setq org-todo-keywords
       '((sequence "PROJ(p)" "TODO(t)" "NEXT(n)" "WAIT(w)" "|" "DONE(d)" "CANCELLED(c)")))
 
+    ;; Roam notes with open tasks (see Task Dashboard). For a note with
+    ;; no tasks yet, use org-roam-refile (SPC m m r) instead.
     (setq org-refile-targets
-      '(("~/Workspace/org/Archive.org" :maxlevel . 1)
+      '((my/org-roam-task-files :maxlevel . 2)
         ("~/Workspace/org/Tasks.org" :maxlevel . 1)))
+    ;; Offer "file.org/" itself as a target, to refile to a note's top level
+    (setq org-refile-use-outline-path 'file)
+    (setq org-outline-path-complete-in-steps nil)
 
     ;; Save Org buffers after refiling!
     (advice-add 'org-refile :after 'org-save-all-org-buffers)
@@ -1462,7 +1467,46 @@ A date-free task board, opened with =SPC n a= then =d=. It has three blocks:
 
 Roam file names start with a timestamp, so the agenda shows the note's =#+title= instead of the file-based category.
 
+Roam notes join the agenda when they have an open task. Each time an agenda
+command starts, ripgrep lists the roam files with a heading that starts with an
+open keyword (=PROJ=, =TODO=, =NEXT=, =WAIT=), and those files are added to
+=org-agenda-files= after =Tasks.org=. Nothing is written into the notes, so
+files edited outside Emacs are picked up too. The refresh is skipped while a
+block agenda builds its blocks (=org-agenda-multi=), so a block's own file
+list, like the Inbox's, isn't overwritten.
+
 #+begin_src emacs-lisp
+
+  (defun my/org-open-keywords ()
+    "Return the not-done keywords of `org-todo-keywords', without key hints."
+    (let (keywords)
+      (dolist (sequence org-todo-keywords)
+        (catch 'done
+          (dolist (keyword (cdr sequence))
+            (when (equal keyword "|") (throw 'done nil))
+            (push (replace-regexp-in-string "(.*" "" keyword) keywords))))
+      (nreverse keywords)))
+
+  (defun my/org-roam-task-files ()
+    "Return the roam files that have a heading with an open keyword."
+    (let ((default-directory (expand-file-name org-roam-directory)))
+      (mapcar #'expand-file-name
+              (process-lines-ignore-status
+               "rg" "--files-with-matches" "--no-messages" "--glob" "*.org"
+               "--regexp" (format "^\\*+ (%s)( |$)"
+                                  (string-join (my/org-open-keywords) "|"))))))
+
+  (defun my/org-agenda-update-files (&rest _)
+    "Set `org-agenda-files' to Tasks.org plus the roam notes with tasks."
+    ;; org-agenda may not be loaded yet, so the variable can be unbound
+    (unless (bound-and-true-p org-agenda-multi)
+      (setq org-agenda-files
+            (cons (expand-file-name "~/Workspace/org/Tasks.org")
+                  (my/org-roam-task-files)))))
+
+  (dolist (command '(org-agenda org-agenda-redo org-todo-list
+                     org-tags-view org-search-view consult-org-agenda))
+    (advice-add command :before #'my/org-agenda-update-files))
 
   (defun my/org-agenda-title ()
     "Return the current buffer's #+title, falling back to its category."

@@ -1064,9 +1064,14 @@ cannot redirect a ripgrep search that is already running."
   (setq org-todo-keywords
     '((sequence "PROJ(p)" "TODO(t)" "NEXT(n)" "WAIT(w)" "|" "DONE(d)" "CANCELLED(c)")))
 
+  ;; Roam notes with open tasks (see Task Dashboard). For a note with
+  ;; no tasks yet, use org-roam-refile (SPC m m r) instead.
   (setq org-refile-targets
-    '(("~/Workspace/org/Archive.org" :maxlevel . 1)
+    '((my/org-roam-task-files :maxlevel . 2)
       ("~/Workspace/org/Tasks.org" :maxlevel . 1)))
+  ;; Offer "file.org/" itself as a target, to refile to a note's top level
+  (setq org-refile-use-outline-path 'file)
+  (setq org-outline-path-complete-in-steps nil)
 
   ;; Save Org buffers after refiling!
   (advice-add 'org-refile :after 'org-save-all-org-buffers)
@@ -1119,6 +1124,37 @@ cannot redirect a ripgrep search that is already running."
   (define-key global-map (kbd "C-c j") #'my/org-capture-journal)
 
   (my/org-font-setup))
+
+(defun my/org-open-keywords ()
+  "Return the not-done keywords of `org-todo-keywords', without key hints."
+  (let (keywords)
+    (dolist (sequence org-todo-keywords)
+      (catch 'done
+        (dolist (keyword (cdr sequence))
+          (when (equal keyword "|") (throw 'done nil))
+          (push (replace-regexp-in-string "(.*" "" keyword) keywords))))
+    (nreverse keywords)))
+
+(defun my/org-roam-task-files ()
+  "Return the roam files that have a heading with an open keyword."
+  (let ((default-directory (expand-file-name org-roam-directory)))
+    (mapcar #'expand-file-name
+            (process-lines-ignore-status
+             "rg" "--files-with-matches" "--no-messages" "--glob" "*.org"
+             "--regexp" (format "^\\*+ (%s)( |$)"
+                                (string-join (my/org-open-keywords) "|"))))))
+
+(defun my/org-agenda-update-files (&rest _)
+  "Set `org-agenda-files' to Tasks.org plus the roam notes with tasks."
+  ;; org-agenda may not be loaded yet, so the variable can be unbound
+  (unless (bound-and-true-p org-agenda-multi)
+    (setq org-agenda-files
+          (cons (expand-file-name "~/Workspace/org/Tasks.org")
+                (my/org-roam-task-files)))))
+
+(dolist (command '(org-agenda org-agenda-redo org-todo-list
+                   org-tags-view org-search-view consult-org-agenda))
+  (advice-add command :before #'my/org-agenda-update-files))
 
 (defun my/org-agenda-title ()
   "Return the current buffer's #+title, falling back to its category."
