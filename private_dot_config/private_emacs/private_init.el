@@ -1059,6 +1059,8 @@ cannot redirect a ripgrep search that is already running."
   (set-face-attribute 'org-meta-line nil :inherit '(font-lock-comment-face fixed-pitch))
   (set-face-attribute 'org-checkbox nil :inherit 'fixed-pitch)
   ;; Critical: org-indent face must be fixed-pitch for proper alignment with variable-pitch-mode
+  ;; The face is defined in org-indent.el, which isn't loaded until org-indent-mode first runs
+  (require 'org-indent)
   (set-face-attribute 'org-indent nil :inherit '(org-hide fixed-pitch)))
 
 (defun my/org-mode-setup ()
