@@ -491,6 +491,41 @@
                                 "type": "basic"
                             }
                         ]
+                    },
+                    {
+                        "description": "Tap right ⌘ alone to toggle U.S. / Arabic input source (hold: ⌘ as usual)",
+                        "manipulators": [
+                            {
+                                "conditions": [
+                                    {
+                                        "input_sources": [{ "language": "^en$" }],
+                                        "type": "input_source_if"
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "right_command",
+                                    "modifiers": { "optional": ["any"] }
+                                },
+                                "to": [{ "key_code": "right_command", "lazy": true }],
+                                "to_if_alone": [{ "select_input_source": { "language": "^ar$" } }],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [
+                                    {
+                                        "input_sources": [{ "language": "^ar$" }],
+                                        "type": "input_source_if"
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "right_command",
+                                    "modifiers": { "optional": ["any"] }
+                                },
+                                "to": [{ "key_code": "right_command", "lazy": true }],
+                                "to_if_alone": [{ "select_input_source": { "language": "^en$" } }],
+                                "type": "basic"
+                            }
+                        ]
                     }
                 ]
             },
