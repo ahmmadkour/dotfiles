@@ -554,10 +554,33 @@ One note about =general= package, as autoloads fire on functions, and not on var
     (use-package general
       :after evil
       :config
-      (general-create-definer my/leader-keys
+      (general-create-definer my/leader-keys--evil
         :keymaps '(normal insert visual emacs)
         :prefix "SPC"
         :global-prefix "M-SPC")
+
+      ;; The evil definer only binds into evil's state maps, so with
+      ;; evil-mode off there's no leader at all. Bind every leader key a
+      ;; second time under M-SPC in a plain keymap (Doom's
+      ;; doom-leader-alt-key): the override map by default, or the
+      ;; caller's :keymaps, e.g. org-mode-map for the SPC m menu.
+      (defun my/leader-keys--drop-states (args)
+        "Return ARGS without its :states keyword and value."
+        (let (out)
+          (while args
+            (if (eq (car args) :states)
+                (setq args (cddr args))
+              (push (pop args) out)))
+          (nreverse out)))
+
+      (defmacro my/leader-keys (&rest args)
+        "Bind ARGS under SPC in evil states and under M-SPC everywhere."
+        `(progn
+           (my/leader-keys--evil ,@args)
+           (general-define-key
+            ,@(my/leader-keys--drop-states args)
+            :keymaps 'override
+            :prefix "M-SPC")))
 
       (my/leader-keys
         "h"  '(:keymap help-map   :which-key "help")
@@ -1395,6 +1418,10 @@ For more details watch [[https://youtu.be/VcgjTEa0kU4][Part 5]] and [[https://yo
     (setq org-indent-indentation-per-level 2)  ; heading indentation in org-indent-mode
     (setq org-list-indent-offset 2)            ; extra indent for list items (2 + default 2 = 4)
     (setq org-adapt-indentation t)             ; indent content to align with heading level
+
+    ;; Single-key commands when the cursor is on a heading's first star:
+    ;; t state, a archive, w refile, : tags, n/p move, ? for the full list
+    (setq org-use-speed-commands t)
 
     (setq org-log-done 'time)
     (setq org-log-into-drawer t)
